@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mutashabihat Quiz</title>
+  <style>
+    :root { --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --sub: #334155; --acc: #047857; --soft: #ecfdf5; --bdr: #e2e8f0; }
+    body.dark { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --sub: #cbd5e1; --acc: #10b981; --soft: #064e3b; --bdr: #334155; }
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px 16px 50px; background: var(--bg); color: var(--text); }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .btn { background: var(--card); color: var(--text); border: 1px solid var(--bdr); padding: 6px 12px; font-size: 13px; border-radius: 999px; cursor: pointer; text-decoration: none; }
+    .stats { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--acc); margin-bottom: 12px; }
+    .card { background: var(--card); border: 1px solid var(--bdr); border-radius: 18px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .prompt-tag { font-size: 12px; font-weight: 600; color: var(--acc); background: var(--soft); padding: 4px 10px; border-radius: 999px; display: inline-block; margin-bottom: 12px; }
+    .ar { font-size: 24px; line-height: 1.9; text-align: right; margin: 8px 0 18px; }
+    .opts { display: flex; flex-direction: column; gap: 10px; }
+    .opt { width: 100%; text-align: left; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--bdr); background: var(--bg); color: var(--text); font-size: 15px; cursor: pointer; font-weight: 500; }
+    .opt.ar-opt { text-align: right; font-size: 20px; }
+    .opt.correct { background: #047857; color: #fff; border-color: #047857; }
+    .opt.wrong { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .explain { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bdr); font-size: 14px; color: var(--sub); line-height: 1.5; display: none; }
+    .next-btn { width: 100%; margin-top: 16px; padding: 14px; border-radius: 12px; border: none; background: #047857; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; display: none; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <a href="/" class="btn">← Hub</a>
+    <strong>🧠 Mutashābihāt Quiz</strong>
+    <button id="themeBtn" class="btn">🌙 Dark</button>
+  </div>
+  <div class="stats">
+    <span id="scoreText">Score: 0 / 0</span>
+    <span id="streakText">🔥 Streak: 0</span>
+  </div>
+  <div class="card">
+    <div id="qTag" class="prompt-tag">Identify the Surah</div>
+    <div id="qArabic" class="ar" dir="rtl"></div>
+    <div id="optsBox" class="opts"></div>
+    <div id="explainBox" class="explain"></div>
+    <button id="nextBtn" class="next-btn">Next Verse →</button>
+  </div>
+  <script>
+    const themeBtn = document.getElementById('themeBtn');
+    if (localStorage.getItem('quizTheme') === 'dark') { document.body.classList.add('dark'); themeBtn.textContent = '☀️ Light'; }
+    themeBtn.onclick = function() {
+      const d = document.body.classList.toggle('dark');
+      themeBtn.textContent = d ? '☀️ Light' : '🌙 Dark';
+      localStorage.setItem('quizTheme', d ? 'dark' : 'light');
+    };
+
+    const QUESTIONS = new Array(
+      { tag: 'Which Surah ends this verse with أُولَٰئِكَ هُمُ الْخَاسِرُونَ ?', ar: 'الَّذِينَ يَنقُضُونَ عَهْدَ اللَّهِ مِن بَعْدِ مِيثَاقِهِ وَيَقْطَعُونَ مَا أَمَرَ اللَّهُ بِهِ أَن يُوصَلَ وَيُفْسِدُونَ فِي الْأَرْضِ ۚ ...', opts: new Array('Al-Baqarah (2:27)', 'Ar-Ra\'d (13:25)', 'Al-Anfal (8:56)', 'Al-Ma\'idah (5:13)'), ans: 0, note: 'Al-Baqarah (2:27) ends with "أُولَٰئِكَ هُمُ الْخَاسِرُونَ" (Those are the losers), whereas Ar-Ra\'d (13:25) ends with "أُولَٰئِكَ لَهُمُ اللَّعْنَةُ وَلَهُمْ سُوءُ الدَّارِ".' },
+      { tag: 'How does this verse in Al-Baqarah (2:35) phrase "eat freely"?', ar: 'وَقُلْنَا يَا آدَمُ اسْكُنْ أَنتَ وَزَوْجُكَ الْجَنَّةَ وَكُلَا مِنْهَا ...', opts: new Array('رَغَدًا حَيْثُ شِئْتُمَا', 'حَيْثُ شِئْتُمَا رَغَدًا', 'طَيِّبًا حَيْثُ شِئْتُمَا', 'مِن حَيْثُ شِئْتُمَا'), ans: 0, arOpt: true, note: 'In Al-Baqarah (2:35), "رَغَدًا" comes BEFORE "حَيْثُ شِئْتُمَا". In Al-A\'raf (7:19), it says "فَكُلَا مِنْ حَيْثُ شِئْتُمَا" without "رَغَدًا".' },
+      { tag: 'Which Surah says رَبِّ اجْعَلْ هَٰذَا بَلَدًا آمِنًا (without ال)?', ar: 'وَإِذْ قَالَ إِبْرَاهِيمُ رَبِّ اجْعَلْ هَٰذَا بَلَدًا آمِنًا وَارْزُقْ أَهْلَهُ مِنَ الثَّمَرَاتِ ...', opts: new Array('Al-Baqarah (2:126)', 'Ibrahim (14:35)', 'Al-Imran (3:97)', 'Al-Hajj (22:26)'), ans: 0, note: 'Al-Baqarah (2:126) says "بَلَدًا آمِنًا" (before Makkah became a settled city), while Ibrahim (14:35) says "هَٰذَا الْبَلَدَ آمِنًا" (with ال).' },
+      { tag: 'Complete this verse from Surah Ar-Ra\'d (13:25):', ar: 'وَالَّذِينَ يَنقُضُونَ عَهْدَ اللَّهِ مِن بَعْدِ مِيثَاقِهِ ... أُولَٰئِكَ لَهُمُ ...', opts: new Array('اللَّعْنَةُ وَلَهُمْ سُوءُ الدَّارِ', 'الْخَاسِرُونَ فِي الْآخِرَةِ', 'عَذَابٌ أَلِيمٌ بِمَا كَانُوا يَفْسُقُونَ', 'النَّارُ خَالِدِينَ فِيهَا'), ans: 0, arOpt: true, note: 'Ar-Ra\'d (13:25) pairs "أُولَٰئِكَ لَهُمُ اللَّعْنَةُ وَلَهُمْ سُوءُ الدَّارِ" directly after mentioning "عُقْبَى الدَّارِ" in the preceding verses.' },
+      { tag: 'Which Surah uses وَمَا أُهِلَّ بِهِ لِغَيْرِ اللَّهِ ?', ar: 'إِنَّمَا حَرَّمَ عَلَيْكُمُ الْمَيْتَةَ وَالدَّمَ وَلَحْمَ الْخِنزِيرِ وَمَا أُهِلَّ بِهِ لِغَيْرِ اللَّهِ ...', opts: new Array('Al-Baqarah (2:173)', 'Al-Ma\'idah (5:3)', 'Al-An\'am (6:145)', 'An-Nahl (16:115)'), ans: 0, note: 'Al-Baqarah (2:173) puts "بِهِ" first ("وَمَا أُهِلَّ بِهِ لِغَيْرِ اللَّهِ"), whereas Al-Ma\'idah (5:3) and An-Nahl (16:115) say "وَمَا أُهِلَّ لِغَيْرِ اللَّهِ بِهِ".' },
+      { tag: 'Which Surah says فَانفَجَرَتْ مِنْهُ اثْنَتَا عَشْرَةَ عَيْنًا ?', ar: 'وَإِذِ اسْتَسْقَىٰ مُوسَىٰ لِقَوْمِهِ فَقُلْنَا اضْرِب بِّعَصَاكَ الْحَجَرَ ۖ فَانفَجَرَتْ ...', opts: new Array('Al-Baqarah (2:60)', 'Al-A\'raf (7:160)', 'Ta-Ha (20:77)', 'Ash-Shu\'ara (26:63)'), ans: 0, note: 'Al-Baqarah (2:60) uses "فَانفَجَرَتْ" (gushed forth), while Al-A\'raf (7:160) uses "فَانبَجَسَتْ" (trickled/sprang forth).' },
+      { tag: 'How does Al-Ma\'idah (5:3) phrase the forbidden dedication?', ar: 'حُرِّمَتْ عَلَيْكُمُ الْمَيْتَةُ وَالدَّمُ وَلَحْمُ الْخِنزِيرِ ...', opts: new Array('وَمَا أُهِلَّ لِغَيْرِ اللَّهِ بِهِ', 'وَمَا أُهِلَّ بِهِ لِغَيْرِ اللَّهِ', 'وَمَا ذُبِحَ لِغَيْرِ اللَّهِ', 'وَمَا أُهِلَّ لِلْأَصْنَامِ بِهِ'), ans: 0, arOpt: true, note: 'In Al-Ma\'idah (5:3), "لِغَيْرِ اللَّهِ" comes before "بِهِ", matching the emphasis on the sin of dedicating to other than Allah.' },
+      { tag: 'Which Surah says فَسَجَدُوا إِلَّا إِبْلِيسَ أَبَىٰ وَاسْتَكْبَرَ ?', ar: 'وَإِذْ قُلْنَا لِلْمَلَائِكَةِ اسْجُدُوا لِآدَمَ فَسَجَدُوا إِلَّا إِبْلِيسَ أَبَىٰ وَاسْتَكْبَرَ ...', opts: new Array('Al-Baqarah (2:34)', 'Al-Kahf (18:50)', 'Ta-Ha (20:116)', 'Sad (38:73)'), ans: 0, note: 'Al-Baqarah (2:34) says "أَبَىٰ وَاسْتَكْبَرَ وَكَانَ مِنَ الْكَافِرِينَ". Ta-Ha (20:116) says simply "فَسَجَدُوا إِلَّا إِبْلِيسَ أَبَىٰ".' }
+    );
+
+    let idx = 0, score = 0, total = 0, streak = 0, answered = false;
+    const qTag = document.getElementById('qTag'), qArabic = document.getElementById('qArabic'), optsBox = document.getElementById('optsBox'), explainBox = document.getElementById('explainBox'), nextBtn = document.getElementById('nextBtn');
+
+    function loadQ() {
+      answered = false;
+      const q = QUESTIONS[idx % QUESTIONS.length];
+      qTag.textContent = q.tag;
+      qArabic.textContent = q.ar;
+      explainBox.style.display = 'none';
+      nextBtn.style.display = 'none';
+      optsBox.innerHTML = '';
+
+      const order = new Array(0, 1, 2, 3).sort(function() { return Math.random() - 0.5; });
+      order.forEach(function(optIdx) {
+        const b = document.createElement('button');
+        b.className = 'opt' + (q.arOpt ? ' ar-opt' : '');
+        if (q.arOpt) b.setAttribute('dir', 'rtl');
+        b.textContent = q.opts[optIdx];
+        b.onclick = function() {
+          if (answered) return;
+          answered = true;
+          total += 1;
+          const isRight = optIdx === q.ans;
+          if (isRight) { score += 1; streak += 1; b.classList.add('correct'); }
+          else {
+            streak = 0;
+            b.classList.add('wrong');
+            Array.from(optsBox.children).forEach(function(btn) {
+              if (btn.textContent === q.opts[q.ans]) btn.classList.add('correct');
+            });
+          }
+          document.getElementById('scoreText').textContent = 'Score: ' + score + ' / ' + total;
+          document.getElementById('streakText').textContent = '🔥 Streak: ' + streak;
+          explainBox.textContent = (isRight ? '✔️ Spot on! ' : '❌ Not quite. ') + q.note;
+          explainBox.style.display = 'block';
+          nextBtn.style.display = 'block';
+        };
+        optsBox.appendChild(b);
+      });
+    }
+
+    nextBtn.onclick = function() { idx += 1; loadQ(); };
+    loadQ();
+  </script>
+</body>
+</html>
